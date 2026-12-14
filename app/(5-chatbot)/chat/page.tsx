@@ -1,7 +1,14 @@
 "use client";
 
-import { useChat } from "@ai-sdk/react";
 import { useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import {
+  Conversation,
+  ConversationContent,
+  ConversationEmptyState,
+} from "@/components/ai-elements/conversation";
+import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
+
 import {
   Tool,
   ToolContent,
@@ -10,18 +17,13 @@ import {
   ToolOutput,
 } from "@/components/ai-elements/tool";
 import {
-  Conversation,
-  ConversationContent,
-  ConversationEmptyState,
-} from "@/components/ai-elements/conversation";
-import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
-import {
   PromptInput,
   PromptInputTextarea,
   PromptInputSubmit,
 } from "@/components/ai-elements/prompt-input";
+import Weather, { WeatherData } from "./weather";
 
-export default function Chat() {
+export default function ChatPage() {
   const [input, setInput] = useState("");
   const { messages, sendMessage, status } = useChat();
 
@@ -40,8 +42,8 @@ export default function Chat() {
             messages.map((message) => (
               <Message key={message.id} from={message.role}>
                 <MessageContent>
-                  {message.role === "assistant" ? (
-                    message.parts?.map((part, i) => {
+                  {message.role === "assistant"
+                    ? message.parts?.map((part, i) => {
                       switch (part.type) {
                         case "text":
                           return (
@@ -49,8 +51,17 @@ export default function Chat() {
                               {part.text}
                             </MessageResponse>
                           );
-                        case "tool-getWeather":  // Tool parts are named "tool-TOOLNAME"
-                          // For now, show raw JSON to see what we're working with
+                        case "tool-getWeather":
+                          // Show Weather component for completed tool calls
+                          if (part.state === "output-available" && part.output) {
+                            return (
+                              <Weather
+                                key={part.toolCallId || `${message.id}-${i}`}
+                                weatherData={part.output as WeatherData}
+                              />
+                            );
+                          }
+                          // Show tool UI for other states (loading, error)
                           return (
                             <Tool key={part.toolCallId || `${message.id}-${i}`}>
                               <ToolHeader type={part.type} state={part.state} />
@@ -62,17 +73,14 @@ export default function Chat() {
                                 />
                               </ToolContent>
                             </Tool>
-
                           );
                         default:
                           return null;
                       }
                     })
-                  ) : (
-                    message.parts?.map(
-                      (part) => part.type === "text" && part.text,
-                    )
-                  )}
+                    : message.parts?.map(
+                      (part) => part.type === "text" && part.text
+                    )}
                 </MessageContent>
               </Message>
             ))

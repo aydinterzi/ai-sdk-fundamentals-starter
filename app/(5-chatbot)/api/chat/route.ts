@@ -3,6 +3,7 @@ import {
     convertToModelMessages,
     createUIMessageStreamResponse,
     toUIMessageStream,
+    isStepCount,
 } from "ai";
 import { getWeather } from "./tools";
 
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
             instructions: "You are a helpful assistant.",
             messages: await convertToModelMessages(messages),
             tools: { getWeather },
+            stopWhen: isStepCount(5),
         });
 
         return createUIMessageStreamResponse({
